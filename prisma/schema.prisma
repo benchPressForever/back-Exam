@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  email     String   @unique
+  name      String
+  password  String
+ 
+  gender    Gender?
+  age       Int      @default(18)
+  
+  meals     Meal[]
+  dailySummaries DailySummaries[]
+  goal  Goal?
+
+  @@map("user")
+}
+
+model Food {
+  id             String     @id @default(cuid())
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  name           String     @unique
+  caloriesPer100 Float      @map("calories_per_100") @default(0)
+  proteinPer100  Float      @map("protein_per_100") @default(0)
+  fatPer100      Float      @map("fat_per_100") @default(0) 
+  carbsPer100    Float      @map("carbs_per_100") @default(0)
+  mealFoods      MealFood[]
+
+  @@map("food")
+}
+
+model DailySummaries{
+  id            String     @id @default(cuid())
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  
+  date          DateTime 
+  dailyCalories Float      @map("daily_calories") @default(0)
+  dailyProtein  Float      @map("daily_protein") @default(0)
+  dailyFat      Float      @map("daily_fat") @default(0)
+  dailyCarbs    Float      @map("daily_carbs") @default(0)
+  weight        Float
+  height        Int        @default(170)
+  mealsCount    Int        @map("meals_count") @default(0)
+
+  userId        String     @map("user_id")
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId,date])
+  @@map("daily_summaries")
+}
+
+model Meal {
+  id            String     @id @default(cuid())
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  
+  name          String
+  totalCalories Float      @map("total_calories") @default(0)
+  totalProtein  Float      @map("total_protein") @default(0)
+  totalFat      Float      @map("total_fat") @default(0)
+  totalCarbs    Float      @map("total_carbs") @default(0)
+  notes         String
+  timeMeal      DateTime   @map("time_meal")
+  
+  userId        String     @map("user_id")
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealFoods     MealFood[]
+
+  @@map("meal")
+}
+
+model MealFood {
+  id            String     @id @default(cuid())
+  servingSize        Float  @map("serving_size")          @default(0)
+  calculatedCalories Float  @map("calculated_calories")   @default(0)
+  calculatedProtein  Float  @map("calculated_protein")    @default(0)
+  calculatedFat      Float  @map("calculated_fat")        @default(0)
+  calculatedCarbs    Float  @map("calculated_carbs")      @default(0)
+  mealId             String @map("meal_id")
+  foodId             String @map("food_id")
+  food               Food   @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  meal               Meal   @relation(fields: [mealId], references: [id], onDelete: Cascade)
+
+  @@unique([mealId, foodId])
+  @@map("meal_food")
+}
+
+model Goal{
+  id            String     @id @default(cuid())
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+  
+  calories      Float      @default(0) 
+  protein       Float      @default(0) 
+  fat           Float      @default(0) 
+  carbs         Float      @default(0)
+  mealsCount    Int        @map("meals_count") @default(3)
+  typeGoal      TypeGoal    @map("type_goal")
+  typeActivity  TypeActivity @map("type_activity")
+
+  userId     String   @map("user_id") @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("goal")
+}
+
+
+
+model Recommendation{
+  id            String     @id @default(cuid())
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  title         String
+  text          String
+
+  @@map("recommendation")
+}
+
+enum TypeGoal {
+  weightGain
+  weightLoss
+  weightSupport
+}
+
+enum TypeActivity {
+  sedentary
+  light
+  moderate
+  active
+  veryActive
+}
+
+enum Gender {
+  male
+  female
+}
